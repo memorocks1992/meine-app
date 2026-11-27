@@ -156,6 +156,22 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('includes AEDEN as a club with its address and website', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const aeden = app['visibleClubs']().find((club) => club.id === 'aeden');
+
+    expect(aeden).toMatchObject({
+      name: 'AEDEN',
+      district: 'Kreuzberg',
+      address: 'Schleusenufer 3, 10997 Berlin',
+      latitude: 52.49725,
+      longitude: 13.44928,
+    });
+    expect(app['clubWebsiteUrl']('aeden')).toBe('https://aedenberlin.com/');
+    fixture.destroy();
+  });
+
   it('loads, displays and posts to the selected food venue forum', async () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;

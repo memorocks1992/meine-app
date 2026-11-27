@@ -85,6 +85,7 @@ function priceCategory(value: string | null): number {
 
 const CLUB_WEBSITE_URLS: Readonly<Record<string, string>> = {
   berghain: 'https://www.berghain.berlin/',
+  aeden: 'https://aedenberlin.com/',
   sisyphos: 'https://sisyphos-berlin.net/',
   tresor: 'https://tresorberlin.com/',
   kitkatclub: 'https://kitkatclub.org/',
@@ -439,6 +440,7 @@ export class App implements OnDestroy {
   protected readonly backendConfigured: boolean;
   protected readonly clubs = signal<Club[]>([
     { id: 'berghain', name: 'Berghain', district: 'Friedrichshain', address: 'Am Wriezener Bahnhof, 10243 Berlin', latitude: 52.5112, longitude: 13.4437, color: '#fb7185' },
+    { id: 'aeden', name: 'AEDEN', district: 'Kreuzberg', address: 'Schleusenufer 3, 10997 Berlin', latitude: 52.49725, longitude: 13.44928, color: '#f97316' },
     { id: 'sisyphos', name: 'Sisyphos', district: 'Rummelsburg', address: 'Hauptstraße 15, 10317 Berlin', latitude: 52.4945, longitude: 13.4982, color: '#fbbf24' },
     { id: 'tresor', name: 'Tresor', district: 'Mitte', address: 'Köpenicker Straße 70, 10179 Berlin', latitude: 52.5101, longitude: 13.4186, color: '#38bdf8' },
     { id: 'kitkatclub', name: 'KitKatClub', district: 'Mitte', address: 'Köpenicker Straße 76, 10179 Berlin', latitude: 52.5095, longitude: 13.4198, color: '#c084fc' },
