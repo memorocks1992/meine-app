@@ -6,6 +6,8 @@ The map has separate **Clubs**, **Food**, and **Other** categories. The gastrono
 
 The **Other** map category includes BER airport security. Apply the [BER security migration](./supabase/migrations/20261130140000_other_ber_security.sql) before deploying it. Visitors can submit event-independent wait-time reports; these expire after the Berlin calendar day on which they were submitted, like Food reports. The map recentres on Other locations when the category is selected. Wait times are community reports, not an official airport feed or FlightQueue estimates, and travellers should allow sufficient time for their flight. Admins can publish separate Other live updates.
 
+Apply the [Other leisure venues migration](./supabase/migrations/20261130180000_other_leisure_venues.sql) to add Strandbad Plötzensee and Vabali Spa Berlin with community wait-time reports and forums.
+
 Apply the [BER terminal migration](./supabase/migrations/20261130150000_ber_terminal_reports.sql) before deploying terminal reporting. BER visitors must choose Terminal 1 or Terminal 2; reports and wait-time summaries are kept separate. Existing BER reports without a terminal remain stored until their normal expiry but are excluded from both terminal summaries. Older clients cannot submit BER reports without a terminal after the migration. The existing 10-minute cooldown remains per location, not per terminal.
 
 Every selected location has its own community forum. Posts and replies are public and expire after 24 hours; the existing moderation and reporting tools apply to all categories. Apply the [forum restoration migration](./supabase/migrations/20261130170000_restore_ber_forum.sql) after the earlier BER forum migration.

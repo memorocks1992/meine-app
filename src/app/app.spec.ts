@@ -224,6 +224,46 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it.each([
+    ['strandbad-ploetzensee', 'Strandbad Plötzensee', 'Nordufer 26, 13351 Berlin'],
+    ['vabali-spa-berlin', 'Vabali Spa Berlin', 'Seydlitzstraße 6, 10557 Berlin'],
+  ])('offers wait reports and a forum for %s in Other', async (slug, name, address) => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    Object.defineProperty(app, 'backendConfigured', { value: true });
+    const service = TestBed.inject(SupabaseService);
+    const loadWaitReports = vi.spyOn(service, 'loadWaitReports').mockResolvedValue([]);
+    const loadEvents = vi.spyOn(service, 'loadClubEvents').mockResolvedValue([]);
+    const loadForum = vi.spyOn(service, 'loadForumPosts').mockResolvedValue({ posts: [], totalCount: 0 });
+    vi.spyOn(service, 'getVisitorId').mockReturnValue('visitor');
+    const submit = vi.spyOn(service, 'submitReport').mockResolvedValue();
+
+    app['setMapCategory']('other');
+    const venue = app['visibleClubs']().find((club) => club.id === slug);
+    expect(venue).toMatchObject({ name, address, category: 'other' });
+    app['selectClub'](venue!);
+    await vi.waitFor(() => expect(app['clubDataStatus']()).toBe('ready'));
+    app['reportOpen'].set(true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.club-heading h2')?.textContent).toContain(name);
+    expect(element.querySelector('.forum-section')).not.toBeNull();
+    expect(element.querySelector('.ber-terminal-summary')).toBeNull();
+    expect(element.querySelector('input[name="ber-terminal"]')).toBeNull();
+    expect(element.querySelector('input[aria-label="Wait time in minutes"]')).not.toBeNull();
+    expect(element.querySelector('input[aria-label="Door Odds from 1 to 10"]')).toBeNull();
+    app['setWaitMinutes'](30);
+    await app['submitReport']();
+    expect(loadWaitReports).toHaveBeenCalledWith(slug);
+    expect(loadEvents).not.toHaveBeenCalled();
+    expect(loadForum).toHaveBeenCalledWith(slug, 1, 10);
+    expect(submit).toHaveBeenCalledWith({
+      club_slug: slug, visitor_id: 'visitor', wait_minutes: 30,
+      entry_chance: null, mood: null, entry_range: null,
+    });
+    fixture.destroy();
+  });
+
   it('displays BER wait times separately and excludes reports without a terminal', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
