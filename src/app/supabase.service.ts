@@ -3,6 +3,8 @@ import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { environment } from '../environments/environment';
 
+export type BerTerminal = '1' | '2';
+
 export interface PublicReport {
   id: string;
   club_slug: string;
@@ -12,6 +14,7 @@ export interface PublicReport {
   mood: number | null;
   entry_range: string | null;
   created_at: string;
+  terminal?: BerTerminal | null;
 }
 
 export interface NewReport {
@@ -21,6 +24,7 @@ export interface NewReport {
   entry_chance: number | null;
   mood: number | null;
   entry_range: string | null;
+  terminal?: BerTerminal;
 }
 
 export interface ClubEvent {
@@ -58,11 +62,11 @@ export interface LiveUpdate {
   uhrzeit: string;
   text: string;
   created_at: string;
-  category?: 'club' | 'gastronomy';
+  category?: 'club' | 'gastronomy' | 'other';
 }
 
 export type NewLiveUpdate = Pick<LiveUpdate, 'datum' | 'uhrzeit' | 'text'> & {
-  category: 'club' | 'gastronomy';
+  category: 'club' | 'gastronomy' | 'other';
 };
 
 export interface ForumComment {
@@ -145,9 +149,10 @@ export class SupabaseService {
 
   async loadWaitReports(clubSlug: string): Promise<PublicReport[]> {
     const client = await this.requireClient();
+    const fields = 'id, club_slug, event_id, wait_minutes, entry_chance, mood, entry_range, created_at, terminal';
     const { data, error } = await client
       .from('public_reports')
-      .select('id, club_slug, event_id, wait_minutes, entry_chance, mood, entry_range, created_at')
+      .select(fields)
       .eq('club_slug', clubSlug)
       .is('event_id', null)
       .gte('created_at', new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString())
@@ -207,7 +212,7 @@ export class SupabaseService {
     return data ?? [];
   }
 
-  async loadLiveUpdates(limit = 100, category?: 'club' | 'gastronomy'): Promise<LiveUpdate[]> {
+  async loadLiveUpdates(limit = 100, category?: 'club' | 'gastronomy' | 'other'): Promise<LiveUpdate[]> {
     const client = await this.requireClient();
     let query = client
       .from('live_updates')
@@ -228,7 +233,7 @@ export class SupabaseService {
     const client = await this.requireClient();
     const { data, error } = await client
       .from('reports')
-      .select('id, club_slug, event_id, wait_minutes, entry_chance, mood, entry_range, created_at')
+      .select('id, club_slug, event_id, wait_minutes, entry_chance, mood, entry_range, created_at, terminal')
       .order('created_at', { ascending: false })
       .limit(100);
     if (error) {

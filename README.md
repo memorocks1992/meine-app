@@ -2,9 +2,13 @@
 
 A responsive web prototype for Berlin's nightlife. The map starts with clubs and also includes a gastronomy category. Visitors can read and submit reports without creating an account; only admins sign in. Supabase report submission, public data, and admin authentication become active after the project is configured below. Verify addresses and map locations before launch.
 
-The map has separate **Clubs** and **Food** categories. The gastronomy seed migration and the subsequent [Prenzlauer Berg food venues migration](./supabase/migrations/20261124130000_prenzlauer_berg_food_venues.sql) add six locations and public menu links; menu cards show selected items, not a complete or price-verified menu. Restaurant wait-time reports are event-independent and are automatically deleted after the Berlin calendar day on which they were submitted. Apply `20261124110000_gastronomy_venues.sql` and the subsequent migration before deploying this category.
+The map has separate **Clubs**, **Food**, and **Other** categories. The gastronomy seed migration and the subsequent [Prenzlauer Berg food venues migration](./supabase/migrations/20261124130000_prenzlauer_berg_food_venues.sql) add six locations and public menu links; menu cards show selected items, not a complete or price-verified menu. Restaurant wait-time reports are event-independent and are automatically deleted after the Berlin calendar day on which they were submitted. Apply `20261124110000_gastronomy_venues.sql` and the subsequent migration before deploying this category.
 
-Every selected club or food venue has its own community forum. Posts and replies are public and expire after 24 hours; the existing moderation and reporting tools apply to both categories.
+The **Other** map category includes BER airport security. Apply the [BER security migration](./supabase/migrations/20261130140000_other_ber_security.sql) before deploying it. Visitors can submit event-independent wait-time reports; these expire after the Berlin calendar day on which they were submitted, like Food reports. The map recentres on Other locations when the category is selected. Wait times are community reports, not an official airport feed or FlightQueue estimates, and travellers should allow sufficient time for their flight. Admins can publish separate Other live updates.
+
+Apply the [BER terminal migration](./supabase/migrations/20261130150000_ber_terminal_reports.sql) before deploying terminal reporting. BER visitors must choose Terminal 1 or Terminal 2; reports and wait-time summaries are kept separate. Existing BER reports without a terminal remain stored until their normal expiry but are excluded from both terminal summaries. Older clients cannot submit BER reports without a terminal after the migration. The existing 10-minute cooldown remains per location, not per terminal.
+
+Every selected location has its own community forum. Posts and replies are public and expire after 24 hours; the existing moderation and reporting tools apply to all categories.
 
 ## Supabase setup
 
@@ -43,7 +47,7 @@ The public report flow and admin authentication are wired to these tables. After
 
 Live updates expire 48 hours after publication, independently of the date and time entered for display. Apply the [live-update expiry migration](./supabase/migrations/20261123090000_live_update_expiry.sql) before deploying the updated app. It hides expired updates immediately, removes existing expired entries on migration, and schedules database cleanup every minute (physical deletion can therefore be up to a minute later). Older entries have no recorded publication timestamp, so their displayed Berlin date and time are used as an approximation, capped at the migration time. Verify that the `live-updates-expiry` pg_cron job is active.
 
-Apply the [categorized live-updates migration](./supabase/migrations/20261124120000_categorized_live_updates.sql) after the expiry migration. Existing updates are assigned to Clubs. Admins can publish multiple updates for Clubs and Food; the public ticker shows the newest active update for the selected map category, while the admin list retains older entries for deletion.
+Apply the [categorized live-updates migration](./supabase/migrations/20261124120000_categorized_live_updates.sql) after the expiry migration, followed by the BER security migration for Other. Existing updates are assigned to Clubs. Admins can publish multiple updates per category; the public ticker shows the newest active update for the selected map category, while the admin list retains older entries for deletion.
 
 ## Development server
 

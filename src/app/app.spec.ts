@@ -172,6 +172,119 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('shows BER security in Other and offers only community wait-time reports', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    Object.defineProperty(app, 'backendConfigured', { value: true });
+    const service = TestBed.inject(SupabaseService);
+    const loadWaitReports = vi.spyOn(service, 'loadWaitReports').mockResolvedValue([]);
+    const loadEvents = vi.spyOn(service, 'loadClubEvents').mockResolvedValue([]);
+    vi.spyOn(service, 'loadForumPosts').mockResolvedValue({ posts: [], totalCount: 0 });
+    vi.spyOn(service, 'getVisitorId').mockReturnValue('visitor');
+    const submit = vi.spyOn(service, 'submitReport').mockResolvedValue();
+
+    app['setMapCategory']('other');
+    const venue = app['visibleClubs']().find((club) => club.id === 'ber-security');
+    expect(venue).toMatchObject({ name: 'BER Security', category: 'other', latitude: 52.3651, longitude: 13.5098 });
+    app['selectClub'](venue!);
+    await vi.waitFor(() => expect(app['clubDataStatus']()).toBe('ready'));
+    app['reportOpen'].set(true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.map-category-filter')?.textContent).toContain('Other');
+    expect(element.querySelector('.club-heading h2')?.textContent).toContain('BER Security');
+    expect(element.querySelector('.ber-terminal-summary')?.textContent).toContain('No recent wait reports');
+    expect(element.querySelector('.selected-club')?.textContent).toContain('not official');
+    expect(element.querySelector('.night-bar')).toBeNull();
+    expect(element.querySelector('.restaurant-menu')).toBeNull();
+    expect(element.querySelector('.club-metrics')).toBeNull();
+    expect(element.querySelector('input[aria-label="Wait time in minutes"]')).not.toBeNull();
+    expect(element.querySelector('input[aria-label="Door Odds from 1 to 10"]')).toBeNull();
+    expect(element.querySelector('#entry-price')).toBeNull();
+    expect(app['reportReady']()).toBe(false);
+    app['setWaitMinutes'](30);
+    expect(app['reportReady']()).toBe(false);
+    await app['submitReport']();
+    expect(submit).not.toHaveBeenCalled();
+    const terminal2 = element.querySelector<HTMLInputElement>('input[name="ber-terminal"][value="2"]')!;
+    terminal2.checked = true;
+    terminal2.dispatchEvent(new Event('change'));
+    expect(app['reportReady']()).toBe(true);
+    await app['submitReport']();
+    expect(loadWaitReports).toHaveBeenCalledWith('ber-security');
+    expect(loadEvents).not.toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledWith({
+      club_slug: 'ber-security', visitor_id: 'visitor', wait_minutes: 30,
+      entry_chance: null, mood: null, entry_range: null, terminal: '2',
+    });
+    expect(app['reportStatus']()).toBe('success');
+    expect(app['reportTerminal']()).toBeNull();
+    fixture.destroy();
+  });
+
+  it('displays BER wait times separately and excludes reports without a terminal', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app['setMapCategory']('other');
+    app['selectedClub'].set(app['visibleClubs']().find((club) => club.id === 'ber-security')!);
+    app['clubDataStatus'].set('ready');
+    const base = {
+      club_slug: 'ber-security', event_id: null, entry_chance: null, mood: null, entry_range: null,
+      created_at: new Date(Date.now() - 1_000).toISOString(),
+    };
+    app['clubReports'].set([
+      { ...base, id: 'one', wait_minutes: 20, terminal: '1' },
+      { ...base, id: 'two', wait_minutes: 60, terminal: '2' },
+      { ...base, id: 'legacy', wait_minutes: 120, terminal: null },
+    ]);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[aria-label="Terminal 1 wait time"]')?.textContent).toContain('20');
+    expect(element.querySelector('[aria-label="Terminal 2 wait time"]')?.textContent).toContain('60');
+    expect(element.querySelector('.ber-terminal-summary')?.textContent).not.toContain('120');
+    expect(app['describeReport']({ ...base, id: 'two', wait_minutes: 60, terminal: '2' })).toContain('Terminal 2');
+    expect(app['describeReport']({ ...base, id: 'legacy', wait_minutes: 120, terminal: null })).toContain('Terminal not specified');
+    fixture.destroy();
+  });
+
+  it('shows Other updates only in the Other category', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app['liveUpdates'].set([
+      { id: 'other-update', datum: '2026-11-30', uhrzeit: '12:00', text: 'Security update',
+        created_at: '2026-11-30T11:00:00Z', category: 'other' },
+    ]);
+    expect(app['activeLiveUpdate']()).toBeNull();
+    app['setMapCategory']('other');
+    expect(app['activeLiveUpdate']()?.text).toBe('Security update');
+    app['setMapCategory']('gastronomy');
+    expect(app['activeLiveUpdate']()).toBeNull();
+    fixture.destroy();
+  });
+
+  it('keeps the Other category when an admin edits BER and excludes it from club events', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const service = TestBed.inject(SupabaseService);
+    const save = vi.spyOn(service, 'saveClub').mockResolvedValue();
+    vi.spyOn(service, 'loadClubs').mockResolvedValue([]);
+    vi.spyOn(service, 'loadAdminEvents').mockResolvedValue([]);
+    vi.spyOn(service, 'loadAdminReports').mockResolvedValue([]);
+    vi.spyOn(service, 'loadLiveUpdates').mockResolvedValue([]);
+    vi.spyOn(service, 'loadForumReports').mockResolvedValue([]);
+    const venue = {
+      slug: 'ber-security', name: 'BER Security', district: 'Schönefeld',
+      address: 'Willy-Brandt-Platz, 12529 Schönefeld', latitude: 52.3651, longitude: 13.5098,
+      color: '#38bdf8', category: 'other' as const, is_active: true,
+    };
+    app['adminClubs'].set([venue]);
+    expect(app['activeAdminClubs']()).toEqual([]);
+    app['editClub'](venue);
+    await app['saveClub'](venue.slug, venue.name, venue.district, venue.address, '52.3651', '13.5098', venue.color);
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ slug: venue.slug, category: 'other' }));
+    fixture.destroy();
+  });
+
   it('loads, displays and posts to the selected food venue forum', async () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
@@ -547,6 +660,9 @@ describe('App', () => {
     fixture.componentInstance['setMapCategory']('gastronomy');
     fixture.detectChanges();
     expect(footerText()).toBe("Community for Berlin's food scene");
+    fixture.componentInstance['setMapCategory']('other');
+    fixture.detectChanges();
+    expect(footerText()).toBe("Community for Berlin's queue scene");
     fixture.componentInstance['setMapCategory']('club');
     fixture.detectChanges();
     expect(footerText()).toBe("Community for Berlin's club scene");

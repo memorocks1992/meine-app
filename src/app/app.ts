@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { environment } from '../environments/environment';
 import { SupabaseService } from './supabase.service';
 import { layoutMapLabels } from './map-label-layout';
-import type { AdminReport, ClubEvent, ForumComment, ForumPost, ForumReport, LiveUpdate, ManagedClub, NewReport, PublicReport } from './supabase.service';
+import type { AdminReport, BerTerminal, ClubEvent, ForumComment, ForumPost, ForumReport, LiveUpdate, ManagedClub, NewReport, PublicReport } from './supabase.service';
 import type { User } from '@supabase/supabase-js';
 import type * as Leaflet from 'leaflet';
 
@@ -20,6 +20,7 @@ interface Club {
   is_active?: boolean;
 }
 
+type MapCategory = 'club' | 'gastronomy' | 'other';
 interface PartyNight {
   date: string;
   nextDay: string;
@@ -341,7 +342,7 @@ export class App implements OnDestroy {
   @ViewChild('mapElement') private mapElement?: ElementRef<HTMLDivElement>;
 
   protected readonly selectedClub = signal<Club | null>(null);
-  protected readonly selectedMapCategory = signal<'club' | 'gastronomy'>('club');
+  protected readonly selectedMapCategory = signal<MapCategory>('club');
   protected readonly foodSchemaUnavailable = signal(false);
   protected readonly partyNight = signal(getPartyNight(new Date()));
   private readonly currentTime = signal(new Date());
@@ -353,6 +354,7 @@ export class App implements OnDestroy {
   private readonly eventIntervalsToday = signal<ClubEvent[]>([]);
   protected readonly meterSegments = Array.from({ length: 10 }, (_, index) => index + 1);
   protected readonly entryPriceInput = signal('');
+  protected readonly reportTerminal = signal<BerTerminal | null>(null);
   protected readonly entryPriceInvalid = computed(() =>
     this.entryPriceInput() !== '' && !/^\d{1,2}$/.test(this.entryPriceInput()),
   );
@@ -365,7 +367,9 @@ export class App implements OnDestroy {
   protected readonly reportReady = computed(() => {
     const draft = this.reportDraft();
     if (!this.officialPrice()?.entry_price_complete && this.entryPriceInvalid()) return false;
-    if (this.isGastronomy(this.selectedClub())) return draft.waitMinutes !== null;
+    if (this.isWaitOnly(this.selectedClub())) {
+      return draft.waitMinutes !== null && (this.selectedClub()?.id !== 'ber-security' || this.reportTerminal() !== null);
+    }
     return draft.waitMinutes !== null
       || (draft.entryRange !== null && !this.officialPrice()?.entry_price_complete)
       || draft.entryChance !== null
@@ -400,6 +404,12 @@ export class App implements OnDestroy {
   protected readonly forumDisclaimerAccepted = signal(false);
   protected readonly clubMetrics = signal<ClubMetrics | null>(null);
   protected readonly clubReports = signal<PublicReport[]>([]);
+  protected readonly berTerminalMetrics = computed(() =>
+    (['1', '2'] as const).map((terminal) => ({
+      terminal,
+      metrics: calculateClubMetrics(this.clubReports().filter((report) => report.terminal === terminal), this.currentTime()),
+    })),
+  );
   protected readonly recentClubReports = computed(() => this.clubReports().slice(0, 15));
   protected readonly clubEvents = signal<ClubEvent[]>([]);
   protected readonly upcomingClubEvents = computed(() =>
@@ -436,7 +446,9 @@ export class App implements OnDestroy {
     club.is_active !== false && (club.category ?? 'club') === this.selectedMapCategory(),
   ));
   protected readonly clubCount = computed(() => this.visibleClubs().length);
-  protected readonly activeAdminClubs = computed(() => this.adminClubs().filter((club) => club.is_active));
+  protected readonly activeAdminClubs = computed(() =>
+    this.adminClubs().filter((club) => club.is_active && (club.category ?? 'club') === 'club'),
+  );
   protected readonly backendConfigured: boolean;
   protected readonly clubs = signal<Club[]>([
     { id: 'berghain', name: 'Berghain', district: 'Friedrichshain', address: 'Am Wriezener Bahnhof, 10243 Berlin', latitude: 52.5112, longitude: 13.4437, color: '#fb7185' },
@@ -455,6 +467,7 @@ export class App implements OnDestroy {
     { id: 'kater', name: 'Kater Blau', district: 'Friedrichshain', address: 'Holzmarktstraße 25, 10243 Berlin', latitude: 52.5125, longitude: 13.4297, color: '#a78bfa' },
     { id: 'suess-war-gestern', name: 'Süß war gestern', district: 'Friedrichshain', address: 'Wühlischstraße 43, 10245 Berlin', latitude: 52.5086027, longitude: 13.4610994, color: '#fb7185' },
     { id: 'oxi', name: 'OXI', district: 'Lichtenberg', address: 'Wiesenweg 1–4, 10365 Berlin', latitude: 52.5076121, longitude: 13.4749435, color: '#22d3ee' },
+    { id: 'ber-security', name: 'BER Security', district: 'Schönefeld', address: 'Willy-Brandt-Platz, 12529 Schönefeld', latitude: 52.3651, longitude: 13.5098, color: '#38bdf8', category: 'other' },
     { id: 'zagros-gemuesekebap', name: 'ZAGROS Gemüsekebap', district: 'Kreuzberg', address: 'Skalitzer Straße 100, 10997 Berlin', latitude: 52.4996514, longitude: 13.4283848, color: '#f5bb55', category: 'gastronomy', menu_url: 'https://www.ubereats.com/de/store/zagros-gemuse-kebap/spsL3h59Vv22VMw2Bcwogg' },
     { id: 'mustafa-gemuese-kebap', name: 'Mustafa’s Gemüse Kebap', district: 'Kreuzberg', address: 'Mehringdamm 33, 10961 Berlin', latitude: 52.493485, longitude: 13.3885619, color: '#f5bb55', category: 'gastronomy', menu_url: 'https://speisekarte.menu/restaurants/berlin/mustafas-gemuese-kebap-4/menu' },
     { id: 'oggis-gemuesekebab', name: 'Oggi’s Gemüsekebab', district: 'Mitte', address: 'Döberitzer Straße 1, 10557 Berlin', latitude: 52.5294618, longitude: 13.3688309, color: '#f5bb55', category: 'gastronomy', menu_url: 'https://intravel.net/de/berlin/restaurants-cafes/oggis-gemusekebab' },
@@ -612,15 +625,33 @@ export class App implements OnDestroy {
     this.selectClub(null);
   }
 
-  protected setMapCategory(category: 'club' | 'gastronomy'): void {
+  protected setMapCategory(category: MapCategory): void {
     if (this.selectedMapCategory() === category) return;
     this.selectedMapCategory.set(category);
     this.selectClub(null);
     this.refreshClubIcons();
+    if (category === 'other') {
+      this.fitOtherLocations();
+    } else {
+      this.map?.setView([52.51, 13.405], 11);
+    }
+  }
+
+  private fitOtherLocations(): void {
+    const venues = this.visibleClubs();
+    if (venues.length && this.map && this.leaflet) {
+      this.map.fitBounds(this.leaflet.latLngBounds(venues.map((venue) => [venue.latitude, venue.longitude])), {
+        padding: [70, 70], maxZoom: 13,
+      });
+    }
   }
 
   protected isGastronomy(club: Club | null): boolean {
     return club?.category === 'gastronomy';
+  }
+
+  protected isWaitOnly(club: Club | null): boolean {
+    return club !== null && club.category !== undefined && club.category !== 'club';
   }
 
   protected restaurantMenuHighlights(clubId: string): readonly RestaurantMenuHighlight[] {
@@ -683,6 +714,12 @@ export class App implements OnDestroy {
     this.updateReportDraft({ waitMinutes: null });
   }
 
+  protected setReportTerminal(terminal: BerTerminal): void {
+    this.reportTerminal.set(terminal);
+    this.reportStatus.set('idle');
+    this.reportError.set(null);
+  }
+
   protected setEntryPrice(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.entryPriceInput.set(value);
@@ -705,23 +742,23 @@ export class App implements OnDestroy {
 
   protected async submitReport(confirmed = false): Promise<void> {
     const club = this.selectedClub();
-    const isGastronomy = this.isGastronomy(club);
+    const isWaitOnly = this.isWaitOnly(club);
     const currentEvent = getCurrentClubEvent(this.clubEvents(), new Date());
-    if (isGastronomy && this.foodSchemaUnavailable()) {
+    if (isWaitOnly && this.foodSchemaUnavailable()) {
       this.reportStatus.set('error');
-      this.reportError.set('Food reports are temporarily unavailable. Please try again later.');
+      this.reportError.set(`${this.isGastronomy(club) ? 'Food' : 'Other'} reports are temporarily unavailable. Please try again later.`);
       return;
     }
     if (!club || !this.reportReady() || this.reportStatus() === 'submitting') {
       return;
     }
-    if (confirmed && (isGastronomy || this.reportWarnings().length === 0
+    if (confirmed && (isWaitOnly || this.reportWarnings().length === 0
       || this.reportWarningEventId() !== currentEvent?.id)) {
       this.reportWarnings.set([]);
       this.reportEventNotice.set('The event or your report changed. Please review and submit again.');
       return;
     }
-    const eventNotice = isGastronomy ? null : getReportEventNotice(
+    const eventNotice = isWaitOnly ? null : getReportEventNotice(
       this.clubDataStatus(), currentEvent !== null, club.name,
     );
     if (eventNotice) {
@@ -734,7 +771,7 @@ export class App implements OnDestroy {
 
     try {
       const draft = this.reportDraft();
-      if (!confirmed && !isGastronomy) {
+      if (!confirmed && !isWaitOnly) {
         const event = currentEvent!;
         const reports = await this.supabase.loadClubReports(club.id, event.id);
         if (this.selectedClub()?.id !== club.id || !this.reportOpen() || this.reportDraft() !== draft
@@ -758,18 +795,21 @@ export class App implements OnDestroy {
       }
       this.reportWarnings.set([]);
       const visitorId = this.supabase.getVisitorId();
+      const terminal = this.reportTerminal();
       const report: NewReport = {
         club_slug: club.id,
         visitor_id: visitorId,
         wait_minutes: draft.waitMinutes,
-        entry_chance: isGastronomy ? null : draft.entryChance,
-        mood: isGastronomy ? null : draft.mood,
-        entry_range: isGastronomy || this.officialPrice()?.entry_price_complete ? null : draft.entryRange,
+        entry_chance: isWaitOnly ? null : draft.entryChance,
+        mood: isWaitOnly ? null : draft.mood,
+        entry_range: isWaitOnly || this.officialPrice()?.entry_price_complete ? null : draft.entryRange,
+        ...(club.id === 'ber-security' && terminal ? { terminal } : {}),
       };
       await this.supabase.submitReport(report);
       if (this.selectedClub()?.id !== club.id) return;
       this.reportStatus.set('success');
       this.reportDraft.set({ waitMinutes: null, entryChance: null, mood: null, entryRange: null });
+      this.reportTerminal.set(null);
       this.entryPriceInput.set('');
       await this.loadClubData(club);
     } catch (error) {
@@ -1064,6 +1104,8 @@ export class App implements OnDestroy {
         longitude: lng,
         color,
         is_active: this.editingClub()?.is_active ?? true,
+        category: this.editingClub()?.category ?? 'club',
+        menu_url: this.editingClub()?.menu_url ?? null,
       });
       this.editingClub.set(null);
       this.adminNotice.set('Club saved.');
@@ -1159,12 +1201,12 @@ export class App implements OnDestroy {
     }
   }
 
-  protected adminLiveUpdatesForCategory(category: 'club' | 'gastronomy'): LiveUpdate[] {
+  protected adminLiveUpdatesForCategory(category: MapCategory): LiveUpdate[] {
     return this.adminLiveUpdates().filter((update) => (update.category ?? 'club') === category);
   }
 
   protected async postLiveUpdate(
-    category: 'club' | 'gastronomy',
+    category: MapCategory,
     date: string,
     time: string,
     message: string,
@@ -1186,7 +1228,7 @@ export class App implements OnDestroy {
         category,
       });
       form.reset();
-      this.adminNotice.set(`${category === 'gastronomy' ? 'Food' : 'Clubs'} live update published.`);
+      this.adminNotice.set(`${category === 'gastronomy' ? 'Food' : category === 'other' ? 'Other' : 'Clubs'} live update published.`);
       await this.loadAdminDashboard();
       await this.loadPublicLiveUpdate();
     } catch (error) {
@@ -1198,7 +1240,7 @@ export class App implements OnDestroy {
   }
 
   protected async deleteLiveUpdate(update: LiveUpdate): Promise<void> {
-    if (!window.confirm(`Diesen Live-Update-Eintrag löschen? „${update.text}“`)) {
+    if (!window.confirm(`Delete this live update? "${update.text}"`)) {
       return;
     }
     this.adminBusy.set(true);
@@ -1273,6 +1315,9 @@ export class App implements OnDestroy {
 
   protected describeReport(report: PublicReport): string {
     const details: string[] = [];
+    if (report.club_slug === 'ber-security') {
+      details.push(report.terminal ? `Terminal ${report.terminal}` : 'Terminal not specified');
+    }
     if (report.wait_minutes !== null) {
       details.push(report.wait_minutes === 0 ? 'No wait' : `${report.wait_minutes} min wait`);
     }
@@ -1323,8 +1368,8 @@ export class App implements OnDestroy {
         return 'Connect Supabase to see reports';
       case 'ready': {
         const metrics = this.clubMetrics();
-        if (!metrics || metrics.source === 'none') return 'No reports for this event yet';
-        return `${metrics.count} reports for this event`;
+        if (!metrics || metrics.source === 'none') return this.isWaitOnly(this.selectedClub()) ? 'No reports yet' : 'No reports for this event yet';
+        return this.isWaitOnly(this.selectedClub()) ? `${metrics.count} reports` : `${metrics.count} reports for this event`;
       }
       default:
         return 'No reports for this event yet';
@@ -1387,6 +1432,7 @@ export class App implements OnDestroy {
     }
     try {
       const clubs = await this.supabase.loadClubs();
+      const hadOtherLocations = this.selectedMapCategory() === 'other' && this.visibleClubs().length > 0;
       this.foodSchemaUnavailable.set(false);
       this.clubs.set(clubs.map((club) => ({
         id: club.slug,
@@ -1401,6 +1447,7 @@ export class App implements OnDestroy {
         is_active: club.is_active,
       })));
       this.refreshClubIcons();
+      if (this.selectedMapCategory() === 'other' && !hadOtherLocations) this.fitOtherLocations();
     } catch (error) {
       console.error('Unable to load public clubs.', error);
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42703'
@@ -1419,6 +1466,7 @@ export class App implements OnDestroy {
       const updates = (await Promise.all([
         this.supabase.loadLiveUpdates(1, 'club'),
         this.supabase.loadLiveUpdates(1, 'gastronomy'),
+        this.supabase.loadLiveUpdates(1, 'other'),
       ])).flat();
       if (this.destroyed) {
         return;
@@ -1536,14 +1584,16 @@ export class App implements OnDestroy {
     this.clubDataStatus.set('loading');
     const eventDate = this.currentCalendarDate();
     try {
-      if (this.isGastronomy(club)) {
+      if (this.isWaitOnly(club)) {
         const reports = await this.supabase.loadWaitReports(club.id);
         if (this.selectedClub()?.id !== club.id || this.currentCalendarDate() !== eventDate) {
           return;
         }
         this.clubEvents.set([]);
         this.clubReports.set(reports);
-        this.clubMetrics.set(calculateClubMetrics(reports, this.currentTime()));
+        const now = new Date();
+        this.currentTime.set(now);
+        this.clubMetrics.set(calculateClubMetrics(reports, now));
         this.clubDataStatus.set('ready');
         return;
       }
@@ -1621,6 +1671,7 @@ export class App implements OnDestroy {
     window.addEventListener('resize', this.handleResize);
     this.map.on('moveend zoomend', this.layoutClubLabels);
     this.refreshClubIcons();
+    if (this.selectedMapCategory() === 'other') this.fitOtherLocations();
     if (document.fonts) {
       void document.fonts.ready.then(() => {
         if (!this.destroyed) this.layoutClubLabels();
@@ -1634,15 +1685,16 @@ export class App implements OnDestroy {
     selected: boolean,
   ): Leaflet.DivIcon {
     const isGastronomy = club.category === 'gastronomy';
-    const [offsetX, offsetY] = isGastronomy
+    const isOther = club.category === 'other';
+    const [offsetX, offsetY] = isGastronomy || isOther
       ? [0, this.compactLayout ? -54 : -58]
       : this.compactLayout
         ? this.compactLabelOffsets.get(club.id) ?? [0, 0]
         : this.labelOffsets.get(club.id) ?? [0, 0];
     const hasEventToday = this.clubsWithEventsToday().has(club.id);
-    const color = isGastronomy ? '#f5bb55' : hasEventToday ? '#4ade80' : '#f87171';
+    const color = isGastronomy ? '#f5bb55' : isOther ? '#38bdf8' : hasEventToday ? '#4ade80' : '#f87171';
     const name = escapeHtml(club.name);
-    const marker = isGastronomy
+    const marker = isGastronomy || isOther
       ? ''
       : `<span class="club-map-anchor" style="--marker-color:${color}"></span>`;
     const locationPin = `<svg class="map-location-pin" style="--marker-color:${color}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S5 14.8 5 9a7 7 0 1 1 14 0c0 5.8-7 13-7 13Z"/><circle cx="12" cy="9" r="2.5"/></svg>`;
@@ -1676,6 +1728,7 @@ export class App implements OnDestroy {
         mood: null,
       });
       this.entryPriceInput.set('');
+      this.reportTerminal.set(null);
       this.clubMetrics.set(null);
       this.clubReports.set([]);
       this.clubEvents.set([]);
@@ -1764,7 +1817,7 @@ export class App implements OnDestroy {
       const element = marker?.getElement()?.querySelector<HTMLElement>('.club-map-label');
       if (!marker || !element) return [];
       const point = map.latLngToContainerPoint(marker.getLatLng());
-      const [preferredX, preferredY] = this.isGastronomy(club)
+      const [preferredX, preferredY] = this.isWaitOnly(club)
         ? [(point.x < size.x / 2 ? -1 : 1) * (element.offsetWidth / 2 + 48), 0]
         : this.compactLayout
           ? this.compactLabelOffsets.get(club.id) ?? [0, 0]
@@ -1799,7 +1852,7 @@ export class App implements OnDestroy {
         if (this.leaflet) {
           const end = map.containerPointToLatLng([label.x + position[0], label.y + position[1]]);
           const points: Leaflet.LatLngExpression[] = [marker.getLatLng(), end];
-          const color = isFood ? '#ffd16e' : this.clubsWithEventsToday().has(label.id) ? '#4ade80' : '#f87171';
+          const color = isFood ? '#ffd16e' : this.selectedMapCategory() === 'other' ? '#38bdf8' : this.clubsWithEventsToday().has(label.id) ? '#4ade80' : '#f87171';
           if (connector) {
             connector.setLatLngs(points);
             connector.setStyle({ color });
