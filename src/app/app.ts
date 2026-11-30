@@ -1738,13 +1738,13 @@ export class App implements OnDestroy {
       this.forumTotalCount.set(0);
       this.forumError.set(null);
       this.forumNotice.set(null);
-      this.forumStatus.set(club ? 'loading' : 'idle');
+      this.forumStatus.set(club && club.id !== 'ber-security' ? 'loading' : 'idle');
     }
     this.selectedClub.set(club);
     this.refreshClubIcons();
     if (club) {
       void this.loadClubData(club);
-      void this.loadForum(club.id);
+      if (club.id !== 'ber-security') void this.loadForum(club.id);
     } else {
       this.clubDataStatus.set('idle');
     }

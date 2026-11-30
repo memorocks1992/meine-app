@@ -179,7 +179,7 @@ describe('App', () => {
     const service = TestBed.inject(SupabaseService);
     const loadWaitReports = vi.spyOn(service, 'loadWaitReports').mockResolvedValue([]);
     const loadEvents = vi.spyOn(service, 'loadClubEvents').mockResolvedValue([]);
-    vi.spyOn(service, 'loadForumPosts').mockResolvedValue({ posts: [], totalCount: 0 });
+    const loadForum = vi.spyOn(service, 'loadForumPosts').mockResolvedValue({ posts: [], totalCount: 0 });
     vi.spyOn(service, 'getVisitorId').mockReturnValue('visitor');
     const submit = vi.spyOn(service, 'submitReport').mockResolvedValue();
 
@@ -197,6 +197,8 @@ describe('App', () => {
     expect(element.querySelector('.selected-club')?.textContent).toContain('not official');
     expect(element.querySelector('.night-bar')).toBeNull();
     expect(element.querySelector('.restaurant-menu')).toBeNull();
+    expect(element.querySelector('.forum-section')).toBeNull();
+    expect(loadForum).not.toHaveBeenCalled();
     expect(element.querySelector('.club-metrics')).toBeNull();
     expect(element.querySelector('input[aria-label="Wait time in minutes"]')).not.toBeNull();
     expect(element.querySelector('input[aria-label="Door Odds from 1 to 10"]')).toBeNull();
