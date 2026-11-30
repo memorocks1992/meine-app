@@ -8,7 +8,7 @@ The **Other** map category includes BER airport security. Apply the [BER securit
 
 Apply the [BER terminal migration](./supabase/migrations/20261130150000_ber_terminal_reports.sql) before deploying terminal reporting. BER visitors must choose Terminal 1 or Terminal 2; reports and wait-time summaries are kept separate. Existing BER reports without a terminal remain stored until their normal expiry but are excluded from both terminal summaries. Older clients cannot submit BER reports without a terminal after the migration. The existing 10-minute cooldown remains per location, not per terminal.
 
-Clubs, food venues and other locations have community forums, except BER Security. Apply the [BER forum migration](./supabase/migrations/20261130160000_disable_ber_forum.sql) to disable its forum in the database; existing posts are retained for moderation until their normal expiry. Posts and replies are public and expire after 24 hours.
+Every selected location has its own community forum. Posts and replies are public and expire after 24 hours; the existing moderation and reporting tools apply to all categories. Apply the [forum restoration migration](./supabase/migrations/20261130170000_restore_ber_forum.sql) after the earlier BER forum migration.
 
 ## Supabase setup
 

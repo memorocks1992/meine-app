@@ -197,8 +197,8 @@ describe('App', () => {
     expect(element.querySelector('.selected-club')?.textContent).toContain('not official');
     expect(element.querySelector('.night-bar')).toBeNull();
     expect(element.querySelector('.restaurant-menu')).toBeNull();
-    expect(element.querySelector('.forum-section')).toBeNull();
-    expect(loadForum).not.toHaveBeenCalled();
+    expect(element.querySelector('.forum-section')).not.toBeNull();
+    expect(loadForum).toHaveBeenCalledWith('ber-security', 1, 10);
     expect(element.querySelector('.club-metrics')).toBeNull();
     expect(element.querySelector('input[aria-label="Wait time in minutes"]')).not.toBeNull();
     expect(element.querySelector('input[aria-label="Door Odds from 1 to 10"]')).toBeNull();
