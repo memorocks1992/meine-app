@@ -186,14 +186,12 @@
     </section>
   }
 
-  @if (selectedMapCategory() === 'club' && !isWaitOnly(selectedClub())) {
-    <section class="night-bar" aria-label="Party night date">
-      <div>
-        <p class="eyebrow">ALL DETAILS APPLY TODAY</p>
-        <h1><svg class="calendar-symbol" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" /><path d="M5 1.5v3M11 1.5v3M2 6.5h12" /></svg>{{ partyNight().date }}</h1>
-      </div>
-    </section>
-  }
+  <section class="night-bar" aria-label="Party night date">
+    <div>
+      <p class="eyebrow">ALL DETAILS APPLY TODAY</p>
+      <h1><svg class="calendar-symbol" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" /><path d="M5 1.5v3M11 1.5v3M2 6.5h12" /></svg>{{ partyNight().date }}</h1>
+    </div>
+  </section>
 
   <main>
     @if (communityNoticeOpen()) {

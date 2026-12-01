@@ -108,7 +108,7 @@ describe('App', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('.night-bar')).toBeNull();
+    expect(element.querySelector('.night-bar')).not.toBeNull();
     expect(element.querySelector('.event-value')).toBeNull();
     expect(element.querySelector('.club-metrics')).toBeNull();
     expect(element.querySelector('.restaurant-menu')?.textContent).toContain('Crispy Wings');
@@ -195,7 +195,7 @@ describe('App', () => {
     expect(element.querySelector('.club-heading h2')?.textContent).toContain('BER Security');
     expect(element.querySelector('.ber-terminal-summary')?.textContent).toContain('No recent wait reports');
     expect(element.querySelector('.selected-club')?.textContent).toContain('not official');
-    expect(element.querySelector('.night-bar')).toBeNull();
+    expect(element.querySelector('.night-bar')).not.toBeNull();
     expect(element.querySelector('.restaurant-menu')).toBeNull();
     expect(element.querySelector('.forum-section')).not.toBeNull();
     expect(loadForum).toHaveBeenCalledWith('ber-security', 1, 10);
