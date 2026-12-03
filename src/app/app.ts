@@ -208,6 +208,19 @@ export function getCurrentClubEvent(events: ClubEvent[], now: Date): ClubEvent |
     )[0] ?? null;
 }
 
+export function getTonightClubEvent(events: ClubEvent[], now: Date): ClubEvent | null {
+  const activeEvent = getCurrentClubEvent(events, now);
+  if (activeEvent) return activeEvent;
+
+  const today = berlinCalendarDate(now);
+  const parts = berlinParts(now);
+  const currentTime = `${today}T${parts['hour']}:${parts['minute']}:${parts['second']}`;
+  return events
+    .filter((event) => event.event_date === today
+      && `${event.event_date}T${event.event_time.slice(0, 8)}` > currentTime)
+    .sort((left, right) => left.event_time.localeCompare(right.event_time))[0] ?? null;
+}
+
 export function getFreshEventPrice(event: ClubEvent | null, now: Date): ClubEvent | null {
   const checkedAt = Date.parse(event?.entry_price_checked_at ?? '');
   if (!event?.entry_price || !event.entry_price_source || !Number.isFinite(checkedAt)
@@ -424,7 +437,12 @@ export class App implements OnDestroy {
       })
       .sort((left, right) => left.event_date.localeCompare(right.event_date)),
   );
-  protected readonly tonightEvent = computed(() => getCurrentClubEvent(this.clubEvents(), this.currentTime()));
+  protected readonly tonightEvent = computed(() => getTonightClubEvent(this.clubEvents(), this.currentTime()));
+  protected readonly tonightEventStartsLater = computed(() => {
+    const event = this.tonightEvent();
+    return event !== null && event.event_date === this.currentCalendarDate()
+      && !isClubEventActive(event, this.currentTime());
+  });
   protected readonly officialPrice = computed(() => getFreshEventPrice(this.tonightEvent(), this.currentTime()));
   protected readonly clubDataStatus = signal<ClubDataStatus>('idle');
   protected readonly adminOpen = signal(false);

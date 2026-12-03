@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { App, calculateClubMetrics, getCurrentClubEvent, getForumPolicyNotice, getFreshEventPrice, getPartyNight, getReportEventNotice, getReportOutliers, isValidEventInterval } from './app';
+import { App, calculateClubMetrics, getCurrentClubEvent, getForumPolicyNotice, getFreshEventPrice, getPartyNight, getReportEventNotice, getReportOutliers, getTonightClubEvent, isValidEventInterval } from './app';
 import { SupabaseService, type PublicReport } from './supabase.service';
 
 describe('App', () => {
@@ -936,6 +936,38 @@ describe('App', () => {
     const sundayEvent = { id: 'sunday', club_slug: 'berghain', event_date: '2026-11-15', event_time: '20:00:00', event_end_date: '2026-11-16', event_end_time: '06:00:00', description: 'Sunday event', djs: null };
 
     expect(getCurrentClubEvent([saturdayEvent, sundayEvent], new Date('2026-11-15T21:00:00+01:00'))).toBe(sundayEvent);
+  });
+
+  it('should show the next event scheduled for today before it starts', () => {
+    const tonightEvent = {
+      id: 'tonight',
+      club_slug: 'berghain',
+      event_date: '2026-11-14',
+      event_time: '22:00:00',
+      event_end_date: '2026-11-15',
+      event_end_time: '08:00:00',
+      description: 'Saturday event',
+      djs: 'DJ Example',
+    };
+
+    expect(getTonightClubEvent([tonightEvent], new Date('2026-11-14T21:00:00+01:00'))).toBe(tonightEvent);
+    expect(getCurrentClubEvent([tonightEvent], new Date('2026-11-14T21:00:00+01:00'))).toBeNull();
+  });
+
+  it('should use the Berlin calendar date when selecting tonight events', () => {
+    const tonightEvent = {
+      id: 'tonight',
+      club_slug: 'berghain',
+      event_date: '2026-11-14',
+      event_time: '22:00:00',
+      event_end_date: '2026-11-15',
+      event_end_time: '08:00:00',
+      description: 'Saturday event',
+      djs: null,
+    };
+    const tomorrowEvent = { ...tonightEvent, id: 'tomorrow', event_date: '2026-11-15' };
+
+    expect(getTonightClubEvent([tonightEvent, tomorrowEvent], new Date('2026-11-14T20:30:00Z'))).toBe(tonightEvent);
   });
 
   it('should prevent reports when no event is registered for the club', () => {

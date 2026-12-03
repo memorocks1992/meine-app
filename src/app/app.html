@@ -292,12 +292,19 @@
             @if (!isWaitOnly(club)) {
               <div class="event-value">
                 <span class="eyebrow"><span aria-hidden="true">✦</span>TONIGHT</span>
-                <strong>{{ tonightEvent()?.description ?? 'No event details for tonight' }}</strong>
-                @if (tonightEvent()?.djs; as djs) {
-                  <span class="event-djs">DJs: {{ djs }}</span>
-                }
-                @if (tonightEvent()?.event_end_estimated) {
-                  <span class="metric-note">Event end time is estimated.</span>
+                @if (tonightEvent(); as event) {
+                  <strong>{{ event.description }}</strong>
+                  @if (tonightEventStartsLater()) {
+                    <span class="metric-note">Starts {{ formatEventDate(event.event_date, event.event_time) }}</span>
+                  }
+                  @if (event.djs; as djs) {
+                    <span class="event-djs">DJs: {{ djs }}</span>
+                  }
+                  @if (event.event_end_estimated) {
+                    <span class="metric-note">Event end time is estimated.</span>
+                  }
+                } @else {
+                  <strong>No event details for tonight</strong>
                 }
                 <span class="metric-note">Event details from the team</span>
               </div>
