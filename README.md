@@ -51,6 +51,8 @@ Live updates expire 48 hours after publication, independently of the date and ti
 
 Apply the [categorized live-updates migration](./supabase/migrations/20261124120000_categorized_live_updates.sql) after the expiry migration, followed by the BER security migration for Other. Existing updates are assigned to Clubs. Admins can publish multiple updates per category; the public ticker shows the newest active update for the selected map category, while the admin list retains older entries for deletion.
 
+Apply the [live-update column help and length migration](./supabase/migrations/20261204110000_live_update_column_help_and_length.sql) before deploying the 400-character admin form. In the Supabase table editor, `text` is the message, `datum` and `uhrzeit` are the displayed date and time (not a publication schedule), and `category` must be `club`, `gastronomy`, or `other` (default: `club`). Leave `id` and `created_at` at their automatic defaults. Publication is immediate and expiry is based on `created_at`, not the displayed date or time. The migration adds column descriptions without renaming columns used by the app.
+
 ## Development server
 
 Install dependencies with `npm install`, then start the local development server:

@@ -1237,6 +1237,10 @@ export class App implements OnDestroy {
       this.adminError.set('Enter a date, time, and text before publishing the update.');
       return;
     }
+    if (message.length > 400) {
+      this.adminError.set('The live update message must not exceed 400 characters.');
+      return;
+    }
     this.adminBusy.set(true);
     this.adminError.set(null);
     this.adminNotice.set(null);

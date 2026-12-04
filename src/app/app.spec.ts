@@ -734,6 +734,43 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('labels each live update form and accepts up to 400 characters for each category', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app['adminOpen'].set(true);
+    app['adminUser'].set({ id: 'admin', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '' });
+    app['adminTab'].set('updates');
+    const service = TestBed.inject(SupabaseService);
+    const create = vi.spyOn(service, 'createLiveUpdate').mockResolvedValue();
+    vi.spyOn(service, 'loadClubs').mockResolvedValue([]);
+    vi.spyOn(service, 'loadAdminEvents').mockResolvedValue([]);
+    vi.spyOn(service, 'loadAdminReports').mockResolvedValue([]);
+    vi.spyOn(service, 'loadLiveUpdates').mockResolvedValue([]);
+    vi.spyOn(service, 'loadForumReports').mockResolvedValue([]);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const forms = [...element.querySelectorAll<HTMLFormElement>('.admin-update-form')];
+    expect(forms).toHaveLength(3);
+    expect(element.querySelector('.admin-workspace')?.textContent).toContain('do not schedule publication');
+    for (const [index, category] of (['club', 'other', 'gastronomy'] as const).entries()) {
+      const form = forms[index];
+      expect(form.textContent).toContain('Displayed date');
+      expect(form.textContent).toContain('Displayed time');
+      const message = form.querySelector<HTMLTextAreaElement>('textarea')!;
+      expect(message.maxLength).toBe(400);
+      await app['postLiveUpdate'](category, '2026-12-04', '11:40', 'x'.repeat(400), form);
+      expect(create).toHaveBeenLastCalledWith({
+        datum: '2026-12-04', uhrzeit: '11:40', text: 'x'.repeat(400), category,
+      });
+    }
+
+    await app['postLiveUpdate']('club', '2026-12-04', '11:40', 'x'.repeat(401), forms[0]);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(app['adminError']()).toContain('400 characters');
+    fixture.destroy();
+  });
+
   it('should show a dismissible community information banner', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

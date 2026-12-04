@@ -82,13 +82,13 @@
           </section>
         } @else if (adminTab() === 'updates') {
           <section class="admin-workspace" aria-label="Manage live updates">
-            <p>Publish updates independently for Clubs, Food and Other. The website shows the latest update for the selected category. Updates expire 48 hours after publication.</p>
+            <p>Choose the section below where your update should appear. Date and time are shown with the message; they do not schedule publication. Updates are published immediately and expire 48 hours after publication.</p>
             <section class="admin-update-category" aria-labelledby="club-live-update-title">
               <div class="admin-workspace-heading"><div><p class="eyebrow">CLUBS</p><h3 id="club-live-update-title">Club live update</h3></div></div>
               <form #clubUpdateForm class="admin-form admin-update-form" (submit)="$event.preventDefault(); postLiveUpdate('club', clubUpdateDate.value, clubUpdateTime.value, clubUpdateMessage.value, clubUpdateForm)">
-                <label><span>Date</span><input #clubUpdateDate type="date" required /></label>
-                <label><span>Time</span><input #clubUpdateTime type="time" required /></label>
-                <label class="admin-update-message"><span>Text</span><input #clubUpdateMessage maxlength="240" required placeholder="Short message for Clubs" /></label>
+                <label><span>Displayed date</span><input #clubUpdateDate type="date" required /></label>
+                <label><span>Displayed time</span><input #clubUpdateTime type="time" required /></label>
+                <label class="admin-update-message"><span>Message for Clubs · max. 400 characters</span><textarea #clubUpdateMessage maxlength="400" required placeholder="Write an update for Clubs"></textarea></label>
                 <button type="submit" class="admin-submit" [disabled]="adminBusy()">{{ adminBusy() ? 'Publishing…' : 'Publish club update' }}</button>
               </form>
               @for (update of adminLiveUpdatesForCategory('club'); track update.id) {
@@ -101,9 +101,9 @@
             <section class="admin-update-category" aria-labelledby="other-live-update-title">
               <div class="admin-workspace-heading"><div><p class="eyebrow">OTHER</p><h3 id="other-live-update-title">Other live update</h3></div></div>
               <form #otherUpdateForm class="admin-form admin-update-form" (submit)="$event.preventDefault(); postLiveUpdate('other', otherUpdateDate.value, otherUpdateTime.value, otherUpdateMessage.value, otherUpdateForm)">
-                <label><span>Date</span><input #otherUpdateDate type="date" required /></label>
-                <label><span>Time</span><input #otherUpdateTime type="time" required /></label>
-                <label class="admin-update-message"><span>Text</span><input #otherUpdateMessage maxlength="240" required placeholder="Short message for Other" /></label>
+                <label><span>Displayed date</span><input #otherUpdateDate type="date" required /></label>
+                <label><span>Displayed time</span><input #otherUpdateTime type="time" required /></label>
+                <label class="admin-update-message"><span>Message for Other · max. 400 characters</span><textarea #otherUpdateMessage maxlength="400" required placeholder="Write an update for Other"></textarea></label>
                 <button type="submit" class="admin-submit" [disabled]="adminBusy()">{{ adminBusy() ? 'Publishing…' : 'Publish other update' }}</button>
               </form>
               @for (update of adminLiveUpdatesForCategory('other'); track update.id) {
@@ -116,9 +116,9 @@
             <section class="admin-update-category" aria-labelledby="gastronomy-live-update-title">
               <div class="admin-workspace-heading"><div><p class="eyebrow">FOOD</p><h3 id="gastronomy-live-update-title">Food live update</h3></div></div>
               <form #gastronomyUpdateForm class="admin-form admin-update-form" (submit)="$event.preventDefault(); postLiveUpdate('gastronomy', gastronomyUpdateDate.value, gastronomyUpdateTime.value, gastronomyUpdateMessage.value, gastronomyUpdateForm)">
-                <label><span>Date</span><input #gastronomyUpdateDate type="date" required /></label>
-                <label><span>Time</span><input #gastronomyUpdateTime type="time" required /></label>
-                <label class="admin-update-message"><span>Text</span><input #gastronomyUpdateMessage maxlength="240" required placeholder="Short message for Food" /></label>
+                <label><span>Displayed date</span><input #gastronomyUpdateDate type="date" required /></label>
+                <label><span>Displayed time</span><input #gastronomyUpdateTime type="time" required /></label>
+                <label class="admin-update-message"><span>Message for Food · max. 400 characters</span><textarea #gastronomyUpdateMessage maxlength="400" required placeholder="Write an update for Food"></textarea></label>
                 <button type="submit" class="admin-submit" [disabled]="adminBusy()">{{ adminBusy() ? 'Publishing…' : 'Publish food update' }}</button>
               </form>
               @for (update of adminLiveUpdatesForCategory('gastronomy'); track update.id) {

@@ -241,6 +241,7 @@ app-root {
 }
 
 .admin-form input,
+.admin-form textarea,
 .admin-form select {
   width: 100%;
   min-width: 0;
@@ -254,11 +255,18 @@ app-root {
   font-size: 12px;
 }
 
+.admin-form textarea {
+  min-height: 65px;
+  padding: 9px;
+  resize: vertical;
+}
+
 .admin-form input[type="color"] {
   padding: 4px;
 }
 
 .admin-form input:focus,
+.admin-form textarea:focus,
 .admin-form select:focus {
   outline: 2px solid #a76ce0;
   outline-offset: 1px;
@@ -507,6 +515,8 @@ main {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .ticker-time {
@@ -2014,6 +2024,7 @@ footer {
 }
 
 .admin-form input,
+.admin-form textarea,
 .admin-form select,
 .admin-login input,
 .forum-compose input,
@@ -2026,6 +2037,7 @@ footer {
 }
 
 .admin-form input:focus,
+.admin-form textarea:focus,
 .admin-form select:focus,
 .admin-login input:focus,
 .forum-compose input:focus,
@@ -2804,6 +2816,7 @@ footer {
 
 .admin-login input,
 .admin-form input,
+.admin-form textarea,
 .admin-form select,
 .forum-compose input,
 .forum-compose textarea,
@@ -2816,6 +2829,7 @@ footer {
 }
 
 .admin-form input:focus,
+.admin-form textarea:focus,
 .admin-form select:focus,
 .admin-login input:focus,
 .forum-compose input:focus,
