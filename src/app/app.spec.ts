@@ -734,6 +734,33 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('shows sourced historical queue guidance only for Berghain, separate from live metrics', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const berghain = {
+      id: 'berghain', name: 'Berghain', district: 'Friedrichshain',
+      address: 'Am Wriezener Bahnhof', latitude: 52.5112, longitude: 13.4437, color: '#fb7185',
+    };
+    app['selectedClub'].set(berghain);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const guide = element.querySelector<HTMLElement>('.berghain-guide')!;
+    expect(guide.textContent).toContain('NOT LIVE');
+    expect(guide.textContent).toContain('not a prediction for tonight');
+    expect(guide.textContent).toContain('Saturday around 23:50');
+    expect(guide.textContent).toContain('Around 03:00');
+    expect(guide.textContent).toContain('do not establish reliable odds');
+    expect(guide.querySelector('a')?.getAttribute('href')).toBe('https://www.reddit.com/r/Berghain_Community/comments/127pz4p/wait_times/');
+    expect(app['clubReports']()).toEqual([]);
+    expect(element.querySelector('.wait-value')?.textContent).toContain('–');
+
+    app['selectedClub'].set({ ...berghain, id: 'tresor', name: 'Tresor' });
+    fixture.detectChanges();
+    expect(element.querySelector('.berghain-guide')).toBeNull();
+    fixture.destroy();
+  });
+
   it('labels each live update form and accepts up to 400 characters for each category', async () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;

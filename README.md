@@ -53,6 +53,8 @@ Apply the [categorized live-updates migration](./supabase/migrations/20261124120
 
 Apply the [live-update column help and length migration](./supabase/migrations/20261204110000_live_update_column_help_and_length.sql) before deploying the 400-character admin form. In the Supabase table editor, `text` is the message, `datum` and `uhrzeit` are the displayed date and time (not a publication schedule), and `category` must be `club`, `gastronomy`, or `other` (default: `club`). Leave `id` and `created_at` at their automatic defaults. Publication is immediate and expiry is based on `created_at`, not the displayed date or time. The migration adds column descriptions without renaming columns used by the app.
 
+The Berghain detail panel includes manually reviewed, historical Reddit queue experiences, linked to their source and clearly distinguished from live visitor reports. These individual, unverified accounts are not predictions or reliable admission odds; they are not automatically refreshed and do not affect report metrics. Review the text and source periodically.
+
 ## Development server
 
 Install dependencies with `npm install`, then start the local development server:
