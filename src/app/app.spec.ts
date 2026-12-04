@@ -734,7 +734,7 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it('shows sourced historical queue guidance only for Berghain, separate from live metrics', () => {
+  it('shows Berghain metrics without historical community guidance', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     const berghain = {
@@ -745,19 +745,11 @@ describe('App', () => {
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    const guide = element.querySelector<HTMLElement>('.berghain-guide')!;
-    expect(guide.textContent).toContain('NOT LIVE');
-    expect(guide.textContent).toContain('not a prediction for tonight');
-    expect(guide.textContent).toContain('Saturday around 23:50');
-    expect(guide.textContent).toContain('Around 03:00');
-    expect(guide.textContent).toContain('do not establish reliable odds');
-    expect(guide.querySelector('a')?.getAttribute('href')).toBe('https://www.reddit.com/r/Berghain_Community/comments/127pz4p/wait_times/');
+    expect(element.textContent).not.toContain('COMMUNITY EXPERIENCES');
+    expect(element.querySelector('.berghain-guide')).toBeNull();
     expect(app['clubReports']()).toEqual([]);
     expect(element.querySelector('.wait-value')?.textContent).toContain('–');
-
-    app['selectedClub'].set({ ...berghain, id: 'tresor', name: 'Tresor' });
-    fixture.detectChanges();
-    expect(element.querySelector('.berghain-guide')).toBeNull();
+    expect(element.querySelector('[aria-label="Door Odds"]')).not.toBeNull();
     fixture.destroy();
   });
 

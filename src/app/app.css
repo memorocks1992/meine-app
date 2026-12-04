@@ -820,44 +820,6 @@ main {
   font-size: 11px;
 }
 
-.berghain-guide {
-  margin-top: 10px;
-  padding: 14px;
-  border: 1px solid #494252;
-  border-radius: 12px;
-  background: #191620;
-}
-
-.berghain-guide h3 {
-  margin: 6px 0;
-  font-size: 14px;
-}
-
-.berghain-guide p,
-.berghain-guide li {
-  color: #c8c1d0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.berghain-guide p {
-  margin: 8px 0;
-}
-
-.berghain-guide ul {
-  padding-left: 18px;
-}
-
-.berghain-guide a {
-  color: var(--purple);
-}
-
-.berghain-guide .metric-note {
-  margin-bottom: 0;
-  color: #9891a1;
-  font-size: 11px;
-}
-
 .club-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
